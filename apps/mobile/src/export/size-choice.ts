@@ -7,6 +7,14 @@ import {
 
 export type SizeChoice = 'none' | 'custom' | `${number}`
 
+export const SIZE_CHOICES: readonly SizeChoice[] = [
+  ...SIZE_LIMIT_PRESETS_MEGABYTES.map(
+    (megabytes): SizeChoice => `${megabytes}`
+  ),
+  'custom',
+  'none',
+]
+
 export const sizeChoice = (
   limitBytes: number | null,
   custom: boolean

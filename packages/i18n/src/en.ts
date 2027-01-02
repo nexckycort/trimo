@@ -1,5 +1,6 @@
 import { enAudioMix } from './en-audio-mix.ts'
 import { enBrand } from './en-brand.ts'
+import { enBranding } from './en-branding.ts'
 import { enCompress } from './en-compress.ts'
 import { enEditing } from './en-editing.ts'
 import { enExport } from './en-export.ts'
@@ -47,6 +48,7 @@ export const en = {
   ...enRecorder,
   ...enCompress,
   ...enAudioMix,
+  ...enBranding,
   ...enExport,
   ...enFeedback,
   ...enTranscript,

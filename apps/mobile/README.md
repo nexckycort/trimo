@@ -61,19 +61,13 @@ Every merge to `main` that touches the app ships an OTA update or a store build:
 
 ### Store update notice
 
-Ship a native build with this feature first. Earlier binaries lack the notice and the native version reader. An OTA alone cannot add the native module.
+When the store has a newer version than the installed one, the home screen offers to update and opens the app's store listing. Nothing has to be set up per release.
 
-1. In the mobile Nexo environment, keep the boolean `store-update` off while preparing a release.
-2. Set the string flags below for each store. Use plain text for notes. Leave the version empty for a store where the release is unavailable.
+- iOS asks Apple's public lookup. Android asks `https://trimo.evuo.cc/store-version/android`, a Cloudflare Pages function in [`apps/landing/functions`](../landing/functions) that reads the Google Play listing and keeps the answer for an hour. Both only report versions people can already install.
+- The app asks on launch and when returning to the home screen, at most once an hour, and remembers the answer in `store-update.json`.
+- "Later" hides that version for a day. A newer one appears at once.
+- It takes precedence over the notice that an OTA is ready to restart.
 
-| Android                        | iOS                        | Example value                               |
-| ------------------------------ | -------------------------- | ------------------------------------------- |
-| `store-update-android-version` | `store-update-ios-version` | `1.29.0`                                    |
-| `store-update-android-en`      | `store-update-ios-en`      | Fixed export crashes.                       |
-| `store-update-android-es`      | `store-update-ios-es`      | Corregimos cierres inesperados al exportar. |
+Set `EXPO_PUBLIC_STORE_LOOKUP_URL` at build time to ask another address. The end-to-end build points it nowhere, so a release does not put the notice over other tests.
 
-3. Verify the release is available to the intended audience in each configured store before enabling `store-update`. Turn it off to withdraw the notice. Offline clients can retain cached values until Nexo refreshes.
-
-Only older binaries see the notice on the Videos tab. Missing notes in the selected language or invalid versions suppress it. Use three numeric version components. Both actions and Back silence that version for the session and for seven days across launches. A newer target can appear immediately.
-
-For the Android release test, use an English test emulator and a build connected to a dedicated Nexo test environment. Use the example notes with target `99.0.0`, enable the test switch and run `TRIMO_STORE_UPDATE=1 bun run e2e:android tests/store-update.e2e.ts` from the repository root.
+Android 1.28.3 and iOS 1.28.1 and earlier cannot receive this as an OTA. Those with the previous dialog still read the `store-update*` flags in Nexo.

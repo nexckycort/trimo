@@ -1,6 +1,7 @@
 import type { Strings } from './en.ts'
 import { esAudioMix } from './es-audio-mix.ts'
 import { esBrand } from './es-brand.ts'
+import { esBranding } from './es-branding.ts'
 import { esCompress } from './es-compress.ts'
 import { esEditing } from './es-editing.ts'
 import { esExport } from './es-export.ts'
@@ -48,6 +49,7 @@ export const es: Strings = {
   ...esRecorder,
   ...esCompress,
   ...esAudioMix,
+  ...esBranding,
   ...esExport,
   ...esFeedback,
   ...esTranscript,

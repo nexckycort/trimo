@@ -91,7 +91,7 @@ After rendering, the editor measures the file and the tool reports `path`, `byte
 
 ## Mobile
 
-The mobile export sheet offers the same formats and options as the web (`apps/mobile/src/export`). The math stays in `packages/core`; the native engines only measure, apply a constant gain, encode and write files.
+The mobile export screen offers the same formats as the web (`apps/mobile/src/export`). Resolution, frame rate and quality show first; codec, size limit, loudness and subtitles are under Advanced settings. The Trimo watermark and ending are app preferences, set in Settings (`apps/mobile/src/settings/branding-section.tsx`) and stored with the other export preferences. The math stays in `packages/core`; the native engines only measure, apply a constant gain, encode and write files.
 
 - **Settings.** The sheet reads and writes `ExportSettings` and the `ExportPreference` keys. `toNativeOptions` turns the `ExportRequest` into the encoder options (bitrates from `exportSizeBudget`, GIF delays from `gifFrameCount` and `gifCentiseconds`), so native code never repeats that math.
 - **Loudness.** `TrimoEngine.measureLoudness` renders the export range to 48 kHz stereo PCM and reads it with a port of `loudness-meter.ts` and `true-peak.ts` (`LoudnessMeter.swift`, `LoudnessMeter.kt`). JS turns the reading into a gain with `loudnessGainDb` and passes `gainDb` to `exportVideo`, which applies it as a constant gain before the audio encoder. The ceiling is checked on the mix, not on the AAC output.
@@ -99,7 +99,7 @@ The mobile export sheet offers the same formats and options as the web (`apps/mo
 - **Audio only.** Works with any clip speed. Reversed clips have no sound on mobile, and like videos recorded without an audio track they leave a silent gap. Android probes the files first, because Transformer fails on an audio-only item without audio. A project with no sound at all is rejected.
 - **WAV.** 16-bit stereo 48 kHz. iOS writes it with `AVAssetWriter` (`.wav`, linear PCM). Android cannot write WAV with Transformer, so a composition-level audio processor taps the mix and `WavSink` writes the file.
 - **GIF.** iOS reads frames with `AVAssetImageGenerator` and writes them with `CGImageDestination`. Android renders an intermediate MP4 at the GIF size and frame rate, reads the frames with `MediaMetadataRetriever` and encodes them with `GifEncoder`, a port of the TypeScript quantizer and LZW writer that runs off the main thread. Both save to the gallery.
-- **Subtitles and FCPXML.** Built in JS (`subtitleCues`, `formatSubtitles`, `toFcpxml`) and shared with `expo-sharing`, one button per file. FCPXML never starts the engine.
+- **Subtitles and FCPXML.** Built in JS (`subtitleCues`, `formatSubtitles`, `toFcpxml`) and shared with `expo-sharing`. Subtitles are shared as SRT or WebVTT from their own button, without exporting the video. FCPXML never starts the engine.
 
 ### Parity fixtures
 

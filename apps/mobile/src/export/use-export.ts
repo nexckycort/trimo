@@ -8,7 +8,6 @@ import {
   toExportRequest,
 } from '@trimo/core'
 import { CodedError } from 'expo'
-import { File, Paths } from 'expo-file-system'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
@@ -22,14 +21,10 @@ import { frameProcessingMayBenefitFromDownscaling } from '@/lib/media-retry'
 import { reportError } from '@/lib/nexo'
 import { exportDetails } from './export-details'
 import {
-  baseNameOf,
   containerOf,
   type ExportContainer,
-  type ExportFileType,
   fcpxmlFile,
   safeFileName,
-  subtitleFiles,
-  type TextFile,
 } from './export-files'
 import type { ExportJob } from './export-job'
 import {
@@ -38,14 +33,13 @@ import {
   whenEncoderFree,
 } from './export-recovery'
 import { gainFor, toNativeOptions } from './native-options'
+import { type OutputFile, writeText } from './output-file'
 import { createProgressWindow, MEASURE_SHARE } from './progress-window'
-
-export type OutputFile = { uri: string; type: ExportFileType }
 
 export type SavedExport = {
   temporary?: boolean
   container: ExportContainer
-  files: readonly OutputFile[]
+  file: OutputFile
   loudness: (LoudnessMeasurement & { gainDb: number }) | undefined
 }
 
@@ -176,7 +170,7 @@ const produce = async (
     const base = safeFileName(job.project.name, 'Trimo')
     return {
       container,
-      files: [await writeText(fcpxmlFile(job.project, base))],
+      file: await writeText(fcpxmlFile(job.project, base)),
       loudness: undefined,
     }
   }
@@ -193,17 +187,10 @@ const produce = async (
         container === 'mp4' && { allowFileFallback: true }),
     })
   )
-  const sidecars = await Promise.all(
-    subtitleFiles(
-      job.project,
-      job.settings.subtitles,
-      baseNameOf(result.fileUri)
-    ).map(writeText)
-  )
   return {
     container,
     temporary: result.destination === 'temporary',
-    files: [{ uri: result.fileUri, type: container }, ...sidecars],
+    file: { uri: result.fileUri, type: container },
     loudness,
   }
 }
@@ -229,12 +216,6 @@ const normalize = async (
     truePeakDbtp: measured.truePeakDbtp,
     gainDb: gainFor(request, measured),
   }
-}
-
-const writeText = async (file: TextFile): Promise<OutputFile> => {
-  const target = new File(Paths.cache, file.name)
-  await target.write(file.text)
-  return { uri: target.uri, type: file.type }
 }
 
 const whenStabilized = (project: Project, run: () => void) => {

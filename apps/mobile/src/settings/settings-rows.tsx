@@ -3,6 +3,7 @@ import { type Href, useRouter } from 'expo-router'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import type { ReactNode } from 'react'
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Switch } from '@/components/ui/switch'
 import { strings } from '@/i18n/strings'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { useSettingsRowStyle } from './settings-row-style'
@@ -86,6 +87,38 @@ export function SettingsRoute({
   )
 }
 
+export function SettingsSwitch({
+  symbol,
+  label,
+  hint,
+  checked,
+  onCheckedChange,
+}: {
+  symbol: SymbolViewProps['name']
+  label: string
+  hint: string
+  checked: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  const styles = useStyles()
+  const colors = useColors()
+  const row = useSettingsRowStyle()
+  return (
+    <View style={[row.row, styles.switchRow]}>
+      <SymbolView name={symbol} size={24} tintColor={colors.foreground} />
+      <View style={styles.switchText}>
+        <Text style={styles.switchLabel}>{label}</Text>
+        <Text style={styles.hint}>{hint}</Text>
+      </View>
+      <Switch
+        checked={checked}
+        accessibilityLabel={label}
+        onCheckedChange={onCheckedChange}
+      />
+    </View>
+  )
+}
+
 export function SettingsRowContent({
   symbol,
   label,
@@ -135,6 +168,10 @@ const useStyles = createStyles((colors) => ({
     backgroundColor: colors.card,
   },
   label: { flex: 1, color: colors.foreground, fontSize: 17 },
+  switchRow: { paddingVertical: Spacing.md },
+  switchText: { flex: 1, gap: Spacing.xs },
+  switchLabel: { color: colors.foreground, fontSize: 17 },
+  hint: { color: colors.mutedForeground, fontSize: 13 },
   value: { color: colors.mutedForeground, fontSize: 16 },
   separator: {
     height: StyleSheet.hairlineWidth,

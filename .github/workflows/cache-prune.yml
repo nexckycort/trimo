@@ -28,7 +28,7 @@ jobs:
     steps:
       - name: Keep the newest of each
         run: |
-          for prefix in mobile-android-build- mobile-ios-build- android-debug- android-release-x86_64- ios-compiled-; do
+          for prefix in mobile-android-build- mobile-ios-build- android-debug- android-release-x86_64- ios-compiled- metro-production-; do
             gh cache list --ref refs/heads/main --key "$prefix" --sort created_at --order desc --limit 100 --json id,key \
               --jq '.[1:][] | "\(.id) \(.key)"' | while read -r id key; do
               echo "Deleting $key"

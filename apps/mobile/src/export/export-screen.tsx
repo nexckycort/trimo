@@ -116,7 +116,6 @@ function ExportSaved({
   const styles = useStyles()
   const colors = useColors()
   const copy = SAVED[saved.container]
-  const [main, ...extras] = saved.files
   const loudness = saved.loudness
     ? afterGain(saved.loudness, saved.loudness.gainDb).integratedLufs
     : null
@@ -142,24 +141,11 @@ function ExportSaved({
           </Text>
         )}
       </View>
-      {extras.length > 0 ? (
-        <View style={styles.extras}>
-          {extras.map((file) => (
-            <SecondaryButton
-              key={file.uri}
-              label={strings.export.shareFile(file.type)}
-              onPress={() => share(file, strings.export.shareSubtitlesTitle)}
-            />
-          ))}
-        </View>
-      ) : null}
       <View style={styles.actions}>
-        {main ? (
-          <SecondaryButton
-            label={strings.export.share}
-            onPress={() => share(main, copy.shareTitle)}
-          />
-        ) : null}
+        <SecondaryButton
+          label={strings.export.share}
+          onPress={() => share(saved.file, copy.shareTitle)}
+        />
         <PrimaryButton label={strings.export.done} onPress={onDone} />
       </View>
     </View>
@@ -291,7 +277,6 @@ const useStyles = createStyles((colors) => ({
     gap: Spacing.lg,
   },
   actions: { flexDirection: 'row', gap: Spacing.md, marginTop: Spacing.sm },
-  extras: { gap: Spacing.sm },
   status: { color: colors.foreground, fontSize: 17, fontWeight: '600' },
   hint: { color: colors.mutedForeground, fontSize: 13 },
   result: {

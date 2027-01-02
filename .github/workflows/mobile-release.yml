@@ -190,11 +190,36 @@ jobs:
         working-directory: .
         run: pnpm install --frozen-lockfile --filter '@trimo/mobile...'
 
+      # Metro keys entries by file content and the EXPO_PUBLIC_ values they use, so other commits' entries are safe.
+      - name: Restore the Metro cache
+        uses: actions/cache/restore@v6
+        with:
+          path: /tmp/metro-cache
+          key: metro-production-${{ github.sha }}
+          restore-keys: metro-production-
+
       - name: Publish the OTA update
         env:
           PLATFORM: ${{ needs.decide.outputs.ota }}
-        # --json keeps stdout to the result (logs go to stderr), so Nexo can record each platform's update.
-        run: eas update --channel production --environment production --platform "$PLATFORM" --message "mobile/v$MOBILE_VERSION" --json --non-interactive > "$RUNNER_TEMP/update.json"
+          EXPO_METRO_CACHE_RESTORE_DIR: /tmp/metro-restored
+          EXPO_METRO_CACHE_OUTPUT_DIR: /tmp/metro-cache
+        run: |
+          # Only the entries this export uses reach the output, so the saved cache doesn't grow with every commit.
+          mkdir -p /tmp/metro-cache
+          mv /tmp/metro-cache /tmp/metro-restored
+          mkdir /tmp/metro-cache
+          platforms="--platform $PLATFORM"
+          if [ "$PLATFORM" = all ]; then platforms="--platform ios --platform android"; fi
+          # `eas update --environment` always clears the Metro cache, so the export runs apart.
+          EXPO_NO_DOTENV=1 eas env:exec production "pnpm exec expo export --output-dir dist --source-maps --dump-assetmap $platforms" --non-interactive
+          # --json keeps stdout to the result (logs go to stderr), so Nexo can record each platform's update.
+          eas update --skip-bundler --input-dir dist --channel production --environment production --platform "$PLATFORM" --message "mobile/v$MOBILE_VERSION" --json --non-interactive > "$RUNNER_TEMP/update.json"
+
+      - name: Save the Metro cache
+        uses: actions/cache/save@v6
+        with:
+          path: /tmp/metro-cache
+          key: metro-production-${{ github.sha }}
 
       # Nexo being down must not fail a published OTA.
       - name: Record the OTA in Nexo

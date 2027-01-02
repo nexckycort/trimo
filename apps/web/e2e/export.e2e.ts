@@ -29,13 +29,13 @@ flow('the export settings explain each choice', async (page) => {
   const resolution = dialog.getByRole('combobox', { name: 'Resolution' })
   const codec = dialog.getByRole('combobox', { name: 'Codec' })
 
-  expect(await hintOf(frameRate)).toBe('Standard for most videos')
-  await frameRate.selectOption({ label: '24 fps' })
-  expect(await hintOf(frameRate)).toBe('Film look')
+  expect(await hintOf(frameRate)).toBe('Smooth motion for everyday videos.')
+  await frameRate.selectOption({ label: '24 FPS' })
+  expect(await hintOf(frameRate)).toBe('Film look.')
 
   const recommended = await hintOf(quality)
   expect(recommended).toMatch(/Mbps$/)
-  await quality.selectOption({ label: 'Higher' })
+  await quality.selectOption({ label: 'High' })
   expect(await hintOf(quality)).not.toBe(recommended)
 
   for (const label of await resolution.locator('option').allTextContents()) {

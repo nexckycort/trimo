@@ -16,6 +16,7 @@ import { appVersion } from '@/lib/app-version'
 import { nexo } from '@/lib/nexo'
 import { readable } from '@/shell/layout'
 import { createStyles } from '@/theme/use-theme'
+import { BrandingSection } from './branding-section'
 import { HelpSection } from './help-section'
 import { LanguageRow } from './language-row'
 import {
@@ -102,6 +103,7 @@ export function SettingsScreen() {
           <SettingsSeparator />
           <ThemeRow />
         </SettingsSection>
+        <BrandingSection />
         <UpdateSection />
         {nexo.enabled ? <HelpSection /> : null}
       </ScrollView>

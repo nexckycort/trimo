@@ -43,7 +43,7 @@ test('a stereo first clip can be measured and exported as a six-second stereo WA
 
   const previous = latestWav(device)
   await screen.getByTestId('export-settings').tap()
-  await screen.getByRole('radio', 'Audio').tap()
+  await screen.getByRole('tab', 'Audio').tap()
   await screen.getByLabel(/^WAV$/).tap()
   await screen.getByTestId('export-start').tap()
   await expect(screen.getByText('Saved to Downloads')).toBeVisible({

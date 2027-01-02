@@ -33,6 +33,7 @@ import { DeleteDialog } from './delete-dialog'
 import { EmptyState } from './empty-state'
 import { HomeHeader } from './home-header'
 import { HomeHero } from './home-hero'
+import { HomeNotices } from './home-notices'
 import { saveNewProject } from './new-project'
 import { NewProjectButton, RecordVideoButton } from './new-project-button'
 import { ProjectGrid } from './project-grid'
@@ -43,8 +44,6 @@ import {
 } from './project-list'
 import { ProjectsToolbar } from './projects-toolbar'
 import { RecentsHeader } from './recents-header'
-import { StoreUpdateDialog } from './store-update-dialog'
-import { UpdateReadyNotice } from './update-ready-notice'
 import { useStorageUpkeep } from './use-storage-upkeep'
 
 const RECENTS = 6
@@ -267,14 +266,7 @@ export function ProjectsScreen() {
         }
         onDelete={() => remove(deleting.id)}
       />
-      {listed &&
-      !showAll &&
-      !renaming.open &&
-      !deleting.open &&
-      sharing.phase.tag === 'Idle' ? (
-        <StoreUpdateDialog />
-      ) : null}
-      <UpdateReadyNotice />
+      <HomeNotices />
       <Toaster />
     </SafeAreaView>
   )
