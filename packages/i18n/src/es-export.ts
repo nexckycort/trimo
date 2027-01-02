@@ -46,7 +46,7 @@ export const esExport: ExportStrings = {
     quality: 'Calidad',
     qualities: {
       smaller: 'Baja',
-      recommended: 'Equilibrada',
+      recommended: 'Recomendada',
       higher: 'Alta',
     },
     qualityHints: {
