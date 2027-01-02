@@ -44,7 +44,7 @@ export const enExport = {
     quality: 'Quality',
     qualities: {
       smaller: 'Low',
-      recommended: 'Balanced',
+      recommended: 'Recommended',
       higher: 'High',
     },
     qualityHints: {
