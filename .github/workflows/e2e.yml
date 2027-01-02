@@ -43,6 +43,7 @@ jobs:
     env:
       EXPO_PUBLIC_NEXO_URL: http://127.0.0.1:9
       EXPO_PUBLIC_NEXO_KEY: pk_e2e
+      EXPO_PUBLIC_STORE_LOOKUP_URL: http://127.0.0.1:9
     steps:
       - uses: actions/checkout@v7
         with:
