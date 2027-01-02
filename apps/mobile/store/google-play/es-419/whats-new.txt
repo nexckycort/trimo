@@ -1,1 +1,1 @@
-• Corregimos la vista previa que se quedaba parada al darle a reproducir después de cortar o borrar un clip, cuando la música terminaba antes que el video.
+• Los subtítulos automáticos ahora incluyen los clips con la velocidad cambiada y las voces extraídas de un video, y ya no se saltan frases que dices.
