@@ -23,6 +23,7 @@ describe('project summaries', () => {
         updatedAt: project.updatedAt,
         assets: project.assets,
         clips: project.clips,
+        canvas: project.canvas,
         audioClips: [],
         overlays: [],
         texts: [],

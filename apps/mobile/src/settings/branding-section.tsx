@@ -15,12 +15,15 @@ import {
   SettingsSeparator,
   SettingsSwitch,
 } from './settings-rows'
+import { WatermarkPreview } from './watermark-preview'
 
 const copy = strings.branding
 
 export function BrandingSection() {
   const [preference, prefer] = useExportPreference()
   const watermark = preference.watermark ?? false
+  const edge = preference.watermarkEdge ?? 'bottom'
+  const side = preference.watermarkSide ?? 'right'
   return (
     <SettingsSection title={copy.section}>
       <SettingsSwitch
@@ -36,12 +39,9 @@ export function BrandingSection() {
       />
       {watermark ? (
         <>
+          <WatermarkPreview edge={edge} side={side} />
           <SettingsSeparator />
-          <WatermarkPositionRow
-            edge={preference.watermarkEdge ?? 'bottom'}
-            side={preference.watermarkSide ?? 'right'}
-            onChange={prefer}
-          />
+          <WatermarkPositionRow edge={edge} side={side} onChange={prefer} />
         </>
       ) : null}
       <SettingsSeparator />

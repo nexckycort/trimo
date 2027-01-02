@@ -4,7 +4,8 @@ export const esBranding: BrandingStrings = {
   branding: {
     section: 'Firma y cierre',
     watermark: 'Marca de agua de Trimo',
-    watermarkHint: 'El nombre en una esquina de los videos que exportas',
+    watermarkHint: 'El logo en una esquina de los videos que exportas',
+    preview: 'Vista previa de la marca de agua',
     position: 'Posición',
     corners: {
       top: { left: 'Arriba a la izquierda', right: 'Arriba a la derecha' },
