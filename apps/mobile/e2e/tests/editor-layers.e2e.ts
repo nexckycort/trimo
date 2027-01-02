@@ -112,9 +112,7 @@ test('a filter splits at the playhead and undo restores it', async ({
   await split.tap()
   await expect(split).toBeDisabled()
   await screen.getByRole('button', 'Undo').tap()
-  await expect(
-    screen
-      .getByTestId('tool-filter.kind')
-      .or(screen.getByTestId('tool-filters'))
-  ).toBeVisible()
+  await expect(screen.getByTestId('tool-filters.add')).toBeVisible()
+  await expect(screen.getByRole('button', 'Undo')).toBeEnabled()
+  await expect(screen.getByRole('button', 'Redo')).toBeEnabled()
 })
