@@ -47,7 +47,8 @@ export const sameCaptionSources = (
       source.uri === previous.uri &&
       source.inUs === previous.inUs &&
       source.outUs === previous.outUs &&
-      source.offsetUs === previous.offsetUs
+      source.offsetUs === previous.offsetUs &&
+      source.speed === previous.speed
     )
   })
 

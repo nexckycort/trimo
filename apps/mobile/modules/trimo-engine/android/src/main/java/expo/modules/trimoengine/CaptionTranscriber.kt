@@ -180,7 +180,12 @@ class CaptionTranscriber(
     bytes.asShortBuffer().put(samples)
     // The recognizer closes its end when a session fails early, which surfaces here as a broken pipe.
     try {
-      ParcelFileDescriptor.AutoCloseOutputStream(sink).use { it.write(bytes.array()) }
+      ParcelFileDescriptor.AutoCloseOutputStream(sink).use {
+        for (start in 0 until bytes.capacity() step FEED_BYTES) {
+          it.write(bytes.array(), start, minOf(FEED_BYTES, bytes.capacity() - start))
+          Thread.sleep(FEED_PAUSE_MS)
+        }
+      }
     } catch (_: IOException) {
     }
   }
@@ -294,5 +299,8 @@ class CaptionTranscriber(
 
   private companion object {
     const val LAST_WORD_US = 600_000L
+    const val FEED_BYTES = SPEECH_SAMPLE_RATE / 10 * 2
+    // The on-device recognizer skips phrases when audio arrives all at once; 4x real time keeps them.
+    const val FEED_PAUSE_MS = 25L
   }
 }

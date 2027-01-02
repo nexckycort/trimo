@@ -6,6 +6,7 @@ type SpeechSource = {
   inUs: number
   outUs: number
   offsetUs: number
+  speed?: number
 }
 
 const SpeechRun = Schema.Struct({
@@ -96,8 +97,7 @@ export const recognizeSpeech = async <Source extends SpeechSource>(
     })
   return request.sources.flatMap(
     (source, at) =>
-      known[at] ??
-      moved(heard[gaps.indexOf(at)]!.segments, source.offsetUs - source.inUs)
+      known[at] ?? placed(heard[gaps.indexOf(at)]!.segments, source)
   )
 }
 
@@ -107,16 +107,15 @@ export const recallSpeech = (
   source: Omit<SpeechSource, 'uri'>
 ): CaptionSegment[] | null => {
   const same = runs.filter((run) => run.settings === settings)
-  const offsetUs = source.offsetUs - source.inUs
   const exact = same.find(
     (run) => run.inUs === source.inUs && run.outUs === source.outUs
   )
-  if (exact) return moved(exact.segments, offsetUs)
+  if (exact) return placed(exact.segments, source)
   const wider = same.find(
     (run) => run.inUs <= source.inUs && run.outUs >= source.outUs
   )
   const part = wider && within(wider.segments, source)
-  return part ? moved(part, offsetUs) : null
+  return part ? placed(part, source) : null
 }
 
 export const rememberSpeech = (
@@ -159,12 +158,12 @@ const speechRun = (
     settings,
     inUs: source.inUs,
     outUs: source.outUs,
-    segments: moved(
+    segments: retimed(
       segments.filter(
         (segment) =>
           segment.startUs >= source.offsetUs && segment.startUs < endUs
       ),
-      source.inUs - source.offsetUs
+      (timeUs) => timeUs + source.inUs - source.offsetUs
     ),
   }
 }
@@ -200,20 +199,30 @@ const within = (
   })
 }
 
-const moved = (
+const placed = (
   segments: readonly CaptionSegment[],
-  byUs: number
+  source: Omit<SpeechSource, 'uri'>
+) =>
+  retimed(
+    segments,
+    (timeUs) =>
+      source.offsetUs + Math.round((timeUs - source.inUs) / (source.speed ?? 1))
+  )
+
+const retimed = (
+  segments: readonly CaptionSegment[],
+  at: (timeUs: number) => number
 ): CaptionSegment[] =>
   segments.map((segment) => ({
     ...segment,
-    startUs: segment.startUs + byUs,
-    endUs: segment.endUs + byUs,
+    startUs: at(segment.startUs),
+    endUs: at(segment.endUs),
     words: segment.words.map((word) => ({
       ...word,
-      startUs: word.startUs + byUs,
-      endUs: word.endUs + byUs,
+      startUs: at(word.startUs),
+      endUs: at(word.endUs),
       ...(word.exactEndUs !== undefined && {
-        exactEndUs: word.exactEndUs + byUs,
+        exactEndUs: at(word.exactEndUs),
       }),
     })),
   }))

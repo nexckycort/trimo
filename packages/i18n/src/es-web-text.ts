@@ -27,6 +27,6 @@ export const esWebText: WebTextStrings = {
     timelineChanged:
       'Los clips cambiaron durante la transcripción. Vuelve a generar los subtítulos.',
     noSources:
-      'Los subtítulos escuchan los clips de video a velocidad normal y con sonido.',
+      'Los subtítulos escuchan los clips de video y las voces con sonido, excepto los clips invertidos.',
   },
 }

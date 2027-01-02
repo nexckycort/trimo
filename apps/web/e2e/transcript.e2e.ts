@@ -11,6 +11,7 @@ import {
   movePlayhead,
   project,
   savedProject,
+  savedSession,
   toolsHome,
   until,
 } from './support/app'
@@ -280,8 +281,16 @@ flow(
       (p) => p?.clips.length === 3,
       'the cut project is saved'
     )
+    await until(
+      () => savedSession(page),
+      (session) => session?.menu === 'menu:text',
+      'the open menu is saved'
+    )
     await page.reload()
-    await page.waitForFunction(() => 'trimo' in window)
+    await page
+      .getByRole('region', { name: 'Tools' })
+      .getByRole('button', { name: 'Back', exact: true })
+      .waitFor()
     await makeCaptions(page, 'Hi so there friend')
     expect(runs.count).toBe(1)
 
@@ -312,3 +321,32 @@ flow(
     )
   }
 )
+
+flow('captions cover a sped-up clip next to a normal one', async (page) => {
+  await openSpeech(page)
+  const inspector = await transcribe(page)
+  await inspector
+    .getByRole('button', { name: 'Select filler suggestions (2)' })
+    .waitFor()
+  await page.evaluate(() =>
+    window.trimo.edit((current) => {
+      const clip = current.clips[0]!
+      return {
+        ...current,
+        clips: [
+          { ...clip, outUs: 1_500_000 },
+          {
+            ...clip,
+            id: 'fast',
+            inUs: 1_600_000,
+            outUs: 5_000_000,
+            speed: 2,
+          },
+        ],
+      }
+    })
+  )
+  await makeCaptions(page, 'Hi so um there uh friend')
+  const last = (await project(page)).texts.findLast(isCaption)!
+  expect(last.startUs + (last.wordStartsUs?.at(-1) ?? 0)).toBe(2_700_000)
+})

@@ -198,6 +198,13 @@ export const deleteProjectFromHome = async (page: Page, name: string) => {
     .waitFor({ state: 'detached' })
 }
 
+export const savedSession = (page: Page) =>
+  page.evaluate(() =>
+    window.trimo
+      .savedView(window.trimo.editorStore.state.history.present.id)
+      .catch(() => null)
+  )
+
 export const toolsHome = (page: Page) => {
   const back = page
     .getByRole('region', { name: 'Tools' })

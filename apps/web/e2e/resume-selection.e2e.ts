@@ -7,14 +7,8 @@ import {
   media,
   project,
   until,
+  savedSession,
 } from './support/app'
-
-const savedSession = (page: Page) =>
-  page.evaluate(() =>
-    window.trimo
-      .savedView(window.trimo.editorStore.state.history.present.id)
-      .catch(() => null)
-  )
 
 const importTwoClips = async (page: Page) => {
   await openEditorWith(page, [
