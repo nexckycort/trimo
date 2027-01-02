@@ -1,2 +1,3 @@
-• Change how voices sound with ten new filters for video and audio clips: vintage phone, studio mic, deep voice and more.
-• Read release notes and open the store when Trimo notifies you of an update.
+• Automatic captions now include sped-up or slowed-down clips and voices extracted from a video.
+• Trimo tells you when an update is ready and restarts to apply it.
+• Projects with sound taken from another video save correctly again.

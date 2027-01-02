@@ -1,1 +1,3 @@
 • Los subtítulos automáticos ahora incluyen los clips con la velocidad cambiada y las voces extraídas de un video, y ya no se saltan frases que dices.
+• Trimo te avisa cuando hay una actualización lista y se reinicia para aplicarla.
+• Los proyectos con el sonido de otro video vuelven a guardarse bien.
