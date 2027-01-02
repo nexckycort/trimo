@@ -1,1 +1,1 @@
-• Fixed the preview not playing after cutting or deleting a clip when the music ended before the video.
+• Automatic captions now include sped-up or slowed-down clips and voices extracted from a video, and no longer skip phrases you say.
