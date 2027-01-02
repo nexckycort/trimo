@@ -1,1 +1,2 @@
 • Automatic captions now include sped-up or slowed-down clips and voices extracted from a video, and no longer skip phrases you say.
+• Trimo tells you when an update is ready and restarts to apply it.
