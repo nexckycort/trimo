@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/toast'
 import { ExportSettingsProvider } from '@/export/export-settings'
 import { ExportSettingsPanel } from '@/export/export-settings-panel'
 import { editorOpened } from '@/lib/busy'
+import { SaveTemplateButton } from '@/templates/save-template-button'
 import { createStyles } from '@/theme/use-theme'
 import { clearMix } from './audio/mix-store'
 import { useVoiceActivitySync } from './audio/use-voice-activity'
@@ -143,7 +144,9 @@ export function EditorScreen({ view }: { view: EditorView }) {
             <View style={fullscreen ? styles.hidden : styles.sheet}>
               <ToolSheet />
             </View>
-            <ExportSettingsPanel />
+            <ExportSettingsPanel>
+              <SaveTemplateButton />
+            </ExportSettingsPanel>
           </View>
         </ExportSettingsProvider>
         <ToolHosts />

@@ -5,7 +5,10 @@ import { Platform, Pressable, Text, View } from 'react-native'
 import { createStyles, useColors } from '@/theme/use-theme'
 import { font, MIN_TOUCH, radius, space } from './tokens'
 
+type ToggleGroupVariant = 'default' | 'outline' | 'tile'
+
 type ToggleGroupContextValue = {
+  variant: ToggleGroupVariant
   value: string
   onValueChange: (value: string) => void
   disabled: boolean
@@ -17,12 +20,14 @@ const ToggleGroupItemContext = createContext({ selected: false })
 
 export function ToggleGroup({
   value,
+  variant = 'default',
   disabled = false,
   accessibilityLabel,
   onValueChange,
   children,
 }: {
   type: 'single'
+  variant?: ToggleGroupVariant
   value: string
   disabled?: boolean
   accessibilityLabel: string
@@ -31,11 +36,11 @@ export function ToggleGroup({
 }) {
   const styles = useStyles()
   return (
-    <ToggleGroupContext value={{ value, onValueChange, disabled }}>
+    <ToggleGroupContext value={{ variant, value, onValueChange, disabled }}>
       <View
         accessibilityRole='radiogroup'
         accessibilityLabel={accessibilityLabel}
-        style={styles.group}
+        style={[styles.group, variant === 'tile' ? styles.tiles : null]}
       >
         {children}
       </View>
@@ -81,6 +86,8 @@ export function ToggleGroupItem({
       }}
       style={({ pressed }) => [
         styles.item,
+        group.variant === 'outline' ? styles.outline : null,
+        group.variant === 'tile' ? styles.tile : null,
         selected ? styles.selected : null,
         pressed && Platform.OS === 'ios' && !selected ? styles.pressed : null,
         disabled ? styles.disabled : null,
@@ -100,6 +107,19 @@ export function ToggleGroupItemText({ children }: { children: ReactNode }) {
     <Text
       numberOfLines={1}
       style={[styles.text, selected ? styles.selectedText : null]}
+    >
+      {children}
+    </Text>
+  )
+}
+
+export function ToggleGroupItemDetail({ children }: { children: ReactNode }) {
+  const styles = useStyles()
+  const { selected } = use(ToggleGroupItemContext)
+  return (
+    <Text
+      numberOfLines={1}
+      style={[styles.detail, selected ? styles.selectedText : null]}
     >
       {children}
     </Text>
@@ -137,9 +157,25 @@ const useStyles = createStyles((colors) => ({
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
-  selected: { backgroundColor: colors.primary },
+  outline: {
+    minWidth: 80,
+    borderWidth: 1,
+    borderColor: colors.mutedForeground,
+  },
+  tiles: { flexWrap: 'wrap' },
+  tile: {
+    flexGrow: 1,
+    flexDirection: 'column',
+    gap: 0,
+    paddingHorizontal: space.xs,
+  },
+  selected: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
   pressed: { backgroundColor: colors.pressed },
   disabled: { opacity: 0.4 },
   text: { ...font.label, fontSize: 14, color: colors.foreground },
+  detail: { ...font.label, fontSize: 12, color: colors.mutedForeground },
   selectedText: { color: colors.primaryForeground },
 }))

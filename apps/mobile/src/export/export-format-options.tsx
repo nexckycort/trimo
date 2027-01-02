@@ -1,53 +1,58 @@
 import { projectHasAudio } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { Text } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import {
-  ToggleGroup,
-  ToggleGroupItem,
-  ToggleGroupItemText,
-} from '@/components/ui/toggle-group'
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsTriggerText,
+} from '@/components/ui/tabs'
 import { strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { ChoiceRow, ChoiceToggle, Option } from './export-option'
+import { ChoiceToggle, Option } from './export-option'
 import { useExportSettings } from './export-settings'
 
 const copy = strings.export
 
-export function FormatOption() {
+export function FormatTabs() {
   const styles = useStyles()
   const { state, actions, meta } = useExportSettings()
   return (
-    <Option label={copy.format} hint={copy.formatHints[state.kind]}>
-      <ChoiceRow>
-        <ToggleGroup
-          type='single'
-          value={state.kind}
-          accessibilityLabel={copy.format}
-          onValueChange={(value) => {
-            const format = meta.formats.find((item) => item === value)
-            if (format) actions.prefer({ format })
-          }}
+    <View>
+      <Tabs
+        value={state.kind}
+        onValueChange={(value) => {
+          const format = meta.formats.find((item) => item === value)
+          if (format) actions.prefer({ format })
+        }}
+      >
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps='handled'
+          style={styles.tabs}
         >
-          {meta.formats.map((format) => (
-            <ToggleGroupItem
-              key={format}
-              value={format}
-              disabled={format === 'audio' && !meta.canExportAudio}
-              accessibilityLabel={copy.formats[format]}
-            >
-              <ToggleGroupItemText>{copy.formats[format]}</ToggleGroupItemText>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </ChoiceRow>
-      {meta.canExportAudio ? null : (
-        <Text style={styles.note}>
+          <TabsList variant='accent'>
+            {meta.formats.map((format) => (
+              <TabsTrigger
+                key={format}
+                value={format}
+                disabled={format === 'audio' && !meta.canExportAudio}
+              >
+                <TabsTriggerText>{copy.formats[format]}</TabsTriggerText>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </ScrollView>
+      </Tabs>
+      {meta.canExportAudio || !meta.formats.includes('audio') ? null : (
+        <Text style={[styles.note, styles.tabsNote]}>
           {projectHasAudio(state.project)
             ? copy.audioOnlyNeedsNormalSpeed
             : copy.audioOnlyNoAudio}
         </Text>
       )}
-    </Option>
+    </View>
   )
 }
 
@@ -76,9 +81,7 @@ export function FcpxmlNote() {
 }
 
 const useStyles = createStyles((colors) => ({
-  note: {
-    color: colors.mutedForeground,
-    fontSize: 13,
-    marginTop: Spacing.xs,
-  },
+  tabs: { flexGrow: 0 },
+  note: { color: colors.mutedForeground, fontSize: 14 },
+  tabsNote: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
 }))

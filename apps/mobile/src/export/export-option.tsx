@@ -1,9 +1,7 @@
 import type { ExportFormat } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
 import type { ReactNode } from 'react'
-import { ScrollView, Text, View } from 'react-native'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
+import { Text, View } from 'react-native'
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -12,44 +10,48 @@ import {
 import { createStyles } from '@/theme/use-theme'
 import { useExportSettings } from './export-settings'
 
-export function Option({
+type HeadingProps = {
+  label: string
+  hint?: string
+  value?: string
+  tone?: 'muted' | 'warning'
+}
+
+export function OptionHeading({
   label,
   hint,
+  value,
   tone = 'muted',
-  children,
-}: {
-  label: string
-  hint: string
-  tone?: 'muted' | 'warning'
-  children: ReactNode
-}) {
+}: HeadingProps) {
   const styles = useStyles()
   return (
-    <View>
-      <View style={styles.heading}>
-        <Label>{label}</Label>
+    <View style={styles.heading}>
+      <View style={styles.title}>
+        <Text style={styles.label}>{label}</Text>
+        {value ? <Text style={styles.value}>{value}</Text> : null}
+      </View>
+      {hint ? (
         <Text
           style={[styles.hint, tone === 'warning' ? styles.warning : null]}
-          numberOfLines={3}
           accessibilityRole={tone === 'warning' ? 'alert' : undefined}
         >
           {hint}
         </Text>
-      </View>
-      {children}
+      ) : null}
     </View>
   )
 }
 
-export function ChoiceRow({ children }: { children: ReactNode }) {
+export function Option({
+  children,
+  ...heading
+}: HeadingProps & { children: ReactNode }) {
+  const styles = useStyles()
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps='handled'
-    >
+    <View style={styles.option}>
+      <OptionHeading {...heading} />
       {children}
-    </ScrollView>
+    </View>
   )
 }
 
@@ -81,6 +83,7 @@ export function ChoiceToggle<T extends string | number>({
   return (
     <ToggleGroup
       type='single'
+      variant='outline'
       value={String(value)}
       accessibilityLabel={label}
       onValueChange={(next) => {
@@ -101,51 +104,27 @@ export function ChoiceToggle<T extends string | number>({
   )
 }
 
-export function SwitchOption({
-  label,
-  hint,
-  checked,
-  disabled = false,
-  onChange,
-}: {
-  label: string
-  hint: string
-  checked: boolean
-  disabled?: boolean
-  onChange: (checked: boolean) => void
-}) {
-  const styles = useStyles()
-  return (
-    <View style={styles.row}>
-      <View style={styles.text}>
-        <Label>{label}</Label>
-        <Text style={styles.switchHint}>{hint}</Text>
-      </View>
-      <Switch
-        checked={checked}
-        disabled={disabled}
-        accessibilityLabel={label}
-        onCheckedChange={onChange}
-      />
-    </View>
-  )
-}
-
 const useStyles = createStyles((colors) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
-  text: { flex: 1, gap: 2 },
-  switchHint: { color: colors.mutedForeground, fontSize: 13 },
-  heading: {
+  option: { gap: Spacing.sm },
+  heading: { gap: 2 },
+  title: {
     flexDirection: 'row',
     alignItems: 'baseline',
+    justifyContent: 'space-between',
     gap: Spacing.md,
-    marginBottom: Spacing.xs,
   },
-  hint: {
-    flex: 1,
-    textAlign: 'right',
-    color: colors.mutedForeground,
-    fontSize: 13,
+  label: {
+    flexShrink: 1,
+    color: colors.foreground,
+    fontSize: 17,
+    fontWeight: '700',
   },
+  value: {
+    color: colors.foreground,
+    fontSize: 15,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  hint: { color: colors.mutedForeground, fontSize: 14 },
   warning: { color: colors.destructive },
 }))

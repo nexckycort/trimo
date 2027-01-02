@@ -1,12 +1,11 @@
 import { type ReactNode } from 'react'
-import { KeyboardAvoidingView, Pressable, StyleSheet } from 'react-native'
+import { KeyboardAvoidingView, StyleSheet } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated'
 import { useBackPress } from '@/components/ui/use-back-press'
 import { createStyles } from '@/theme/use-theme'
-import { radius } from './tokens'
 import { type Presence, usePresence } from './use-presence'
 
 export function DropPanel({
@@ -48,7 +47,6 @@ function DropPanelSurface({
 
   useBackPress(onRequestClose)
 
-  const scrim = useAnimatedStyle(() => ({ opacity: progress.get() }))
   const panel = useAnimatedStyle(() => ({
     opacity: reduceMotion ? progress.get() : height.get() > 0 ? 1 : 0,
     transform: [
@@ -61,14 +59,6 @@ function DropPanelSurface({
       behavior='padding'
       style={[styles.root, open ? styles.open : styles.closing]}
     >
-      <Animated.View style={[styles.scrim, scrim]}>
-        <Pressable
-          accessible={false}
-          importantForAccessibility='no'
-          onPress={onRequestClose}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
       <Animated.View
         onLayout={(event) => height.set(event.nativeEvent.layout.height)}
         style={[styles.panel, panel]}
@@ -83,13 +73,5 @@ const useStyles = createStyles((colors) => ({
   root: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   open: { pointerEvents: 'box-none' },
   closing: { pointerEvents: 'none' },
-  scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
-  panel: {
-    maxHeight: '88%',
-    overflow: 'hidden',
-    borderBottomLeftRadius: radius.lg,
-    borderBottomRightRadius: radius.lg,
-    borderCurve: 'continuous',
-    backgroundColor: colors.background,
-  },
+  panel: { flex: 1, backgroundColor: colors.background },
 }))

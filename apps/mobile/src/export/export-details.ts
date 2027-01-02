@@ -12,7 +12,6 @@ export const exportDetails = async (job: ExportJob, reached: number) => ({
   codec: job.settings.codec,
   quality: job.settings.quality,
   loudness: job.settings.loudness,
-  subtitles: job.settings.subtitles,
   sizeLimitBytes: job.settings.sizeLimitBytes,
   gif: job.settings.gif,
   durationUs: projectEndUs(job.project),

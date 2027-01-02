@@ -4,19 +4,14 @@ import {
   exportVideoBitrate,
   frameRateHint,
   gifSize,
-  resolutionHint,
 } from '@trimo/core'
 import { Spacing } from '@trimo/theme'
-import { Text } from 'react-native'
+import { Text, View } from 'react-native'
 import { SteppedSlider } from '@/components/ui/stepped-slider'
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-  ToggleGroupItemText,
-} from '@/components/ui/toggle-group'
 import { locale, strings } from '@/i18n/strings'
 import { createStyles } from '@/theme/use-theme'
-import { Option } from './export-option'
+import { CardDivider } from './export-card'
+import { ChoiceToggle, Option } from './export-option'
 import { useExportSettings } from './export-settings'
 import { createFormatBytes } from './format-bytes'
 
@@ -30,11 +25,9 @@ export function ResolutionOption() {
   const { state, actions, meta } = useExportSettings()
   const selected = state.settings.resolution
   return (
-    <Option
-      label={strings.export.resolution}
-      hint={strings.export.resolutionHints[resolutionHint(selected.shortSide)]}
-    >
+    <Option label={strings.export.resolution}>
       <SteppedSlider
+        labelPlacement='centered'
         labels={meta.resolutions.map((resolution) => resolution.label)}
         index={meta.resolutions.findIndex(
           (resolution) => resolution.label === selected.label
@@ -58,10 +51,10 @@ export function FrameRateOption() {
       hint={strings.export.frameRateHints[frameRateHint(selected)]}
     >
       <SteppedSlider
-        labels={meta.frameRates.map(String)}
+        labelPlacement='centered'
+        labels={meta.frameRates.map(strings.export.fps)}
         index={meta.frameRates.indexOf(selected)}
         accessibilityLabel={strings.export.frameRate}
-        accessibilityValueText={strings.export.fps(selected)}
         onIndexChange={(index) => {
           const fps = meta.frameRates[index]
           if (fps) actions.prefer({ fps })
@@ -76,13 +69,15 @@ export function QualityOption() {
   return (
     <Option
       label={strings.export.quality}
-      hint={strings.export.bitrate(
+      hint={strings.export.qualityHints[state.settings.quality]}
+      value={strings.export.bitrate(
         megabits.format(
           exportVideoBitrate(state.settings, meta.durationUs) / 1_000_000
         )
       )}
     >
       <SteppedSlider
+        labelPlacement='centered'
         labels={EXPORT_QUALITIES.map(
           (quality) => strings.export.qualities[quality]
         )}
@@ -101,30 +96,21 @@ export function CodecOption() {
   const { state, actions, meta } = useExportSettings()
   if (meta.codecs.length < 2) return null
   return (
-    <Option
-      label={strings.export.codec}
-      hint={strings.export.codecs[state.settings.codec]}
-    >
-      <ToggleGroup
-        type='single'
-        value={state.settings.codec}
-        accessibilityLabel={strings.export.codec}
-        onValueChange={(value) => {
-          const codec = meta.codecs.find((item) => item === value)
-          if (codec) actions.prefer({ codec })
-        }}
+    <>
+      <Option
+        label={strings.export.codec}
+        hint={strings.export.codecHints[state.settings.codec]}
       >
-        {meta.codecs.map((codec) => (
-          <ToggleGroupItem
-            key={codec}
-            value={codec}
-            accessibilityLabel={strings.export.codecs[codec]}
-          >
-            <ToggleGroupItemText>{CODEC_LABELS[codec]}</ToggleGroupItemText>
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </Option>
+        <ChoiceToggle
+          label={strings.export.codec}
+          value={state.settings.codec}
+          options={meta.codecs}
+          textOf={(codec) => CODEC_LABELS[codec]}
+          onChange={(codec) => actions.prefer({ codec })}
+        />
+      </Option>
+      <CardDivider />
+    </>
   )
 }
 
@@ -133,11 +119,10 @@ export function ExportSummary() {
   const { state } = useExportSettings()
   const size = formatBytes(estimateExportBytes(state.project, state.settings))
   return (
-    <Text style={styles.summary}>
-      {state.kind === 'video'
-        ? strings.export.videoSummary(summaryFormat(state), size)
-        : strings.export.summary(summaryFormat(state), size)}
-    </Text>
+    <View style={styles.summary}>
+      <Text style={styles.estimate}>{strings.export.estimatedSize(size)}</Text>
+      <Text style={styles.format}>{summaryFormat(state)}</Text>
+    </View>
   )
 }
 
@@ -145,23 +130,27 @@ const summaryFormat = (state: ExportState) => {
   const settings = state.settings
   if (state.kind === 'gif') {
     const size = gifSize(state.project.canvas, settings.gif.width)
-    return `GIF ${size.width}×${size.height}`
+    return `GIF ${size.width} × ${size.height}`
   }
   if (state.kind === 'audio')
     return strings.export.audioContainers[settings.audioContainer]
   if (state.kind === 'fcpxml') return strings.export.formats.fcpxml
-  return `${settings.resolution.width}×${settings.resolution.height}`
+  return `${settings.resolution.width} × ${settings.resolution.height}`
 }
 
 const CODEC_LABELS = { h264: 'H.264', hevc: 'HEVC' }
 
 const useStyles = createStyles((colors) => ({
   summary: {
-    paddingTop: Spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    textAlign: 'center',
-    color: colors.mutedForeground,
-    fontSize: 13,
+    alignItems: 'center',
+    gap: Spacing.xs,
+    paddingVertical: Spacing.md,
   },
+  estimate: {
+    textAlign: 'center',
+    color: colors.foreground,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  format: { color: colors.mutedForeground, fontSize: 14 },
 }))

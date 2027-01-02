@@ -7,12 +7,11 @@ import {
   insertClips,
 } from '@trimo/core'
 import {
-  baseNameOf,
   containerOf,
   fcpxmlFile,
   fileKind,
   safeFileName,
-  subtitleFiles,
+  subtitleFile,
 } from './export-files'
 
 const asset: Asset = {
@@ -52,12 +51,8 @@ test('every file kind has a share type', () => {
   expect(fileKind('gif').mimeType).toBe('image/gif')
   expect(fileKind('wav').mimeType).toBe('audio/wav')
   expect(fileKind('srt').mimeType).toBe('application/x-subrip')
+  expect(fileKind('vtt').mimeType).toBe('text/vtt')
   expect(fileKind('fcpxml').extension).toBe('fcpxml')
-})
-
-test('the base name of an export drops the folder and the extension', () => {
-  expect(baseNameOf('file:///cache/exports/Trimo-123.mp4')).toBe('Trimo-123')
-  expect(baseNameOf('Trimo-9')).toBe('Trimo-9')
 })
 
 test('unsafe characters in a project name become dashes', () => {
@@ -65,15 +60,19 @@ test('unsafe characters in a project name become dashes', () => {
   expect(safeFileName('   ', 'Trimo')).toBe('Trimo')
 })
 
-test('subtitle files carry the captions in each requested format', () => {
-  const files = subtitleFiles(captioned, ['srt', 'vtt'], 'Trimo-1')
-  expect(files.map((file) => file.name)).toEqual(['Trimo-1.srt', 'Trimo-1.vtt'])
-  expect(files[0]?.text).toContain('00:00:01,000 --> 00:00:02,500')
-  expect(files[1]?.text.startsWith('WEBVTT')).toBe(true)
+test('the subtitle file carries the captions as SubRip', () => {
+  const file = subtitleFile(captioned, 'srt', 'Holiday')
+  expect(file.name).toBe('Holiday.srt')
+  expect(file.text).toContain('00:00:01,000 --> 00:00:02,500')
+  expect(file.text).toContain('Hola mundo')
 })
 
-test('a project without captions has no subtitle files', () => {
-  expect(subtitleFiles(plain, ['srt'], 'Trimo-1')).toEqual([])
+test('the subtitle file carries the captions as WebVTT', () => {
+  const file = subtitleFile(captioned, 'vtt', 'Holiday')
+  expect(file.name).toBe('Holiday.vtt')
+  expect(file.text.startsWith('WEBVTT')).toBe(true)
+  expect(file.text).toContain('00:00:01.000 --> 00:00:02.500')
+  expect(file.text).toContain('Hola mundo')
 })
 
 test('the FCPXML file points at the media by file name', () => {

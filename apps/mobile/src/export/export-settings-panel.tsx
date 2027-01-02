@@ -1,13 +1,15 @@
 import { Spacing } from '@trimo/theme'
-import { ScrollView, View } from 'react-native'
+import { type ReactNode, useState } from 'react'
+import { ScrollView } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DropPanel } from '@/components/ui/drop-panel'
 import { createStyles } from '@/theme/use-theme'
 import { LoudnessOption, SubtitlesOption } from './export-audio-options'
-import { OutroOption, WatermarkOption } from './export-branding-options'
+import { AdvancedCard, CardDivider, ExportCard } from './export-card'
 import {
   AudioContainerOption,
   FcpxmlNote,
-  FormatOption,
+  FormatTabs,
 } from './export-format-options'
 import { GifFrameRateOption, GifWidthOption } from './export-gif-options'
 import { ForKind } from './export-option'
@@ -21,58 +23,77 @@ import {
 import { useExportSettings } from './export-settings'
 import { SizeLimitOption } from './export-size-option'
 
-export function ExportSettingsPanel() {
+export function ExportSettingsPanel({ children }: { children?: ReactNode }) {
   const styles = useStyles()
+  const insets = useSafeAreaInsets()
   const { state, actions } = useExportSettings()
   return (
     <DropPanel open={state.open} onRequestClose={() => actions.setOpen(false)}>
+      <FormatTabs />
       <ScrollView
         testID='export-settings-panel'
         bounces={false}
         keyboardShouldPersistTaps='handled'
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + Spacing.xl },
+        ]}
       >
-        <FormatOption />
         <ForKind kinds={['video']}>
-          <ResolutionOption />
-          <FrameRateOption />
-          <QualityOption />
-          <CodecOption />
-          <SizeLimitOption />
+          <VideoOptions />
         </ForKind>
         <ForKind kinds={['gif']}>
-          <GifWidthOption />
-          <GifFrameRateOption />
+          <ExportCard>
+            <GifWidthOption />
+            <GifFrameRateOption />
+          </ExportCard>
         </ForKind>
         <ForKind kinds={['audio']}>
-          <AudioContainerOption />
-        </ForKind>
-        <ForKind kinds={['video', 'audio']}>
-          <LoudnessOption />
-          <SubtitlesOption />
-        </ForKind>
-        <ForKind kinds={['video']}>
-          <WatermarkOption />
-          <OutroOption />
+          <ExportCard>
+            <AudioContainerOption />
+            <LoudnessOption />
+            <SubtitlesOption />
+          </ExportCard>
         </ForKind>
         <ForKind kinds={['fcpxml']}>
-          <FcpxmlNote />
+          <ExportCard>
+            <FcpxmlNote />
+          </ExportCard>
         </ForKind>
-      </ScrollView>
-      <View style={styles.summary}>
         <ExportSummary />
-      </View>
+        {children}
+      </ScrollView>
     </DropPanel>
   )
 }
 
+function VideoOptions() {
+  const [advanced, setAdvanced] = useState(false)
+  return (
+    <>
+      {advanced ? null : (
+        <ExportCard>
+          <ResolutionOption />
+          <FrameRateOption />
+          <QualityOption />
+        </ExportCard>
+      )}
+      <AdvancedCard open={advanced} onOpenChange={setAdvanced}>
+        <CodecOption />
+        <SizeLimitOption />
+        <CardDivider />
+        <LoudnessOption />
+        <CardDivider />
+        <SubtitlesOption />
+      </AdvancedCard>
+    </>
+  )
+}
+
 const useStyles = createStyles(() => ({
-  scroll: { flexShrink: 1 },
   content: {
     paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-    gap: Spacing.md,
+    paddingTop: Spacing.lg,
+    gap: Spacing.lg,
   },
-  summary: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.md },
 }))
