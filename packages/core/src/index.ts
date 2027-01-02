@@ -86,6 +86,7 @@ export {
   decodeProject,
   decodeProjectSummary,
   encodeProject,
+  projectProblem,
   type ProjectSummary,
 } from './project-file.ts'
 export {

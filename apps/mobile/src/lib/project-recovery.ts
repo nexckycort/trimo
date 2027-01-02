@@ -1,4 +1,9 @@
-import { decodeProject, type Project, PROJECT_VERSION } from '@trimo/core'
+import {
+  decodeProject,
+  type Project,
+  PROJECT_VERSION,
+  projectProblem,
+} from '@trimo/core'
 import { recoverPreviousProject } from '@trimo/core/undo-history'
 
 export const recoverSavedProject = async (
@@ -35,7 +40,9 @@ export const recoverSavedProject = async (
 export const verifyProjectSave = (json: string, id: string) => {
   const decoded = decodeProject(json)
   if (decoded._tag !== 'Ok' || decoded.project.id !== id)
-    throw new Error('Project save failed validation')
+    throw new Error(
+      `Project save failed validation → Caused by: ${projectProblem(json) ?? 'another project id'}`
+    )
 }
 
 export const stageProject = async (

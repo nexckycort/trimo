@@ -350,6 +350,7 @@ const slowestSpeedInPlace = (project: Project, clip: AudioClip) => {
         other.startUs >= clip.startUs
     )
     .reduce((earliest, other) => Math.min(earliest, other.startUs), Infinity)
+  if (nextStartUs === Infinity) return clip.speed ?? 1
   return (
     Math.ceil(((clip.outUs - clip.inUs) * 100) / (nextStartUs - clip.startUs)) /
     100

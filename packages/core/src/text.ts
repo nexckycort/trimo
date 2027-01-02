@@ -384,7 +384,10 @@ export const moveText = (
 
 export const textTrimRangeUs = (text: TextOverlay, edge: TrimEdge) =>
   edge === 'start'
-    ? { minUs: -text.startUs, maxUs: text.endUs - text.startUs - MIN_TEXT_US }
+    ? {
+        minUs: -text.startUs,
+        maxUs: Math.max(0, text.endUs - text.startUs - MIN_TEXT_US),
+      }
     : { minUs: MIN_TEXT_US - (text.endUs - text.startUs), maxUs: Infinity }
 
 export const trimText = (
