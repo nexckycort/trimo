@@ -10,6 +10,7 @@ For each pair of consecutive frames it returns the camera's similarity motion (s
 - **Initializer:** corners picked per grid cell (`features.rs`), tracked with pyramidal KLT (`track.rs`) and fit with RANSAC (`similarity.rs`).
 - **Refine:** a direct coarse-to-fine photometric fit (`refine.rs`). Rotation and scale are kept only when they lower the residual by more than 1%.
 - **Speed:** SIMD128 on the web and NEON on Android (`simd.rs`). The Android build is `no_std`, with no allocations per frame.
+- **Panics:** on Android a panic aborts, and `android/nexo_panic.rs` names its source line in the crash report. It is a `no_std` port of the `rust/nexo_panic.rs` that ships with `@nexckycort/nexo`: check it when updating the SDK. Formatted messages are replaced by `Panic`, as in the original.
 
 ## Builds
 

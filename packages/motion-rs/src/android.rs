@@ -4,6 +4,9 @@ use alloc::boxed::Box;
 
 use crate::Estimator;
 
+#[cfg(not(test))]
+mod nexo_panic;
+
 type Env = *const *const *const c_void;
 type Object = *mut c_void;
 
@@ -108,7 +111,8 @@ mod runtime {
     static ALLOCATOR: Malloc = Malloc;
 
     #[panic_handler]
-    fn panic(_info: &core::panic::PanicInfo) -> ! {
+    fn panic(info: &core::panic::PanicInfo) -> ! {
+        super::nexo_panic::note(info);
         unsafe { abort() }
     }
 }

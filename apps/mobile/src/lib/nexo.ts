@@ -1,9 +1,11 @@
 import { createNexo } from '@nexckycort/nexo'
+import { reportNativeCrash } from '@nexckycort/nexo/react-native'
 import Constants from 'expo-constants'
 import { File } from 'expo-file-system'
 import * as Updates from 'expo-updates'
 import { Platform } from 'react-native'
 import { appVersion } from './app-version'
+import { withoutUserContentIn } from './crash-privacy'
 import { causeFingerprint } from './error-causes'
 import { savedErrorReports, saveErrorReports } from './error-reports'
 import { createFileStorage } from './file-storage'
@@ -42,6 +44,8 @@ export const nexo = createNexo({
   defaults: FLAG_DEFAULTS,
   reportErrors: savedErrorReports(),
 })
+
+reportNativeCrash(withoutUserContentIn(nexo))
 
 export const setErrorReports = async (enabled: boolean) => {
   nexo.setErrorReporting(enabled)

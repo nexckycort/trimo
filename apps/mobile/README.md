@@ -22,6 +22,8 @@ Feature flags, error reports and in-app feedback go through [Nexo](https://www.n
 
 Without them Nexo stays off: no network, the flags keep their defaults (`src/lib/flag-defaults.ts`) and Settings hides Help and feedback. EAS builds and updates read them from the `production` environment (`eas env:create`).
 
+Native crashes are saved on the device and reported the next time the app opens (`reportNativeCrash`), with paths, URIs and quoted text removed from the message (`src/lib/crash-privacy.ts`). With error reports off they are deleted without being sent. They need a store build that carries the native side; an OTA cannot add it.
+
 Judge performance only on a release build on a low-end Android phone, never on a debug build or a simulator. The budgets are in [`docs/performance.md`](../../docs/performance.md).
 
 ## Layout
